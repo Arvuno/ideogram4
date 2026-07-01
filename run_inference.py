@@ -152,7 +152,7 @@ def main() -> None:
   # Pre-flight: if magic-prompt is on but no key is set (via flag or env),
   # fail fast before any network or model-load work. Saves a real Hive call
   # and any partial model load in the common "I forgot the key" case.
-  if not check_magic_prompt_key(args):
+  if args.magic_prompt and not check_magic_prompt_key(args):
     parser.error(
       "--magic-prompt is on but no API key was set. Provide one via "
       "--magic-prompt-key, $MAGIC_PROMPT_API_KEY, or $IDEOGRAM_API_KEY; or "

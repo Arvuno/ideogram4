@@ -28,16 +28,26 @@ def _resolve_magic_prompt_key(explicit: str | None) -> str | None:
   return os.environ.get("IDEOGRAM_API_KEY") or None
 
 
-def check_magic_prompt_key(args: argparse.Namespace) -> bool:
-  """Return True if the pre-flight check passes.
+def check_magic_prompt_key(args: argparse.Namespace) -> str | None:
+  """Resolve and return the magic-prompt API key, or None if not available.
 
-  The pre-flight check requires that either ``--magic-prompt`` is disabled
-  or that an API key is resolvable (via ``--magic-prompt-key`` or the
-  ``MAGIC_PROMPT_API_KEY`` / ``IDEOGRAM_API_KEY`` environment variables).
+  Returns:
+    - ``None`` if ``--magic-prompt`` is disabled (caller should skip the
+      pre-flight entirely).
+    - A non-empty string with the resolved key (``--magic-prompt-key``,
+      ``$MAGIC_PROMPT_API_KEY``, or ``$IDEOGRAM_API_KEY``) when pre-flight
+      passes.
+    - ``None`` if pre-flight fails (caller is expected to call
+      ``parser.error(...)`` with a user-facing message).
 
-  When the check fails the caller is expected to call ``parser.error(...)``
-  with a user-facing message, so this function is side-effect-free.
+  As a convenience for callers that re-use ``args.magic_prompt_key`` after
+  the pre-flight, the resolved key is also written back onto ``args``.
   """
   if not getattr(args, "magic_prompt", False):
-    return True
-  return _resolve_magic_prompt_key(getattr(args, "magic_prompt_key", None)) is not None
+    return None
+  resolved = _resolve_magic_prompt_key(getattr(args, "magic_prompt_key", None))
+  if resolved is not None:
+    # Populate args so downstream code can rely on args.magic_prompt_key
+    # being set whenever the pre-flight passes.
+    args.magic_prompt_key = resolved
+  return resolved
